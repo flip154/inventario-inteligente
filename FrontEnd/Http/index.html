@@ -1,11 +1,61 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f8fc">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Senai estoque">
+  <title>Senai estoque · Gestão de inventário</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    
+  <section class="auth-screen" id="auth-screen">
+    <div class="auth-card">
+      <a class="brand auth-brand" href="./" aria-label="Senai estoque"><span class="brand-mark">S</span><span>Senai estoque<span class="brand-dot">.</span><small>GESTÃO DE INVENTÁRIO</small></span></a>
+      <div class="eyebrow">ACESSO AO INVENTÁRIO</div>
+      <h1>Entre na sua conta</h1>
+      <p class="auth-description">Use o e-mail autorizado para acessar os dados do estoque.</p>
+      <form id="login-form" class="auth-form">
+        <label for="login-email">E-mail</label>
+        <input id="login-email" name="email" type="email" autocomplete="username" required placeholder="voce@empresa.com.br">
+        <label for="login-password">Senha</label>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" required placeholder="Sua senha">
+        <p class="auth-feedback" id="auth-feedback" role="status" aria-live="polite"></p>
+        <button class="button button-primary auth-submit" id="login-submit" type="submit">Entrar</button>
+      </form>
+      <p class="auth-footnote">A conta precisa ser criada no Supabase e incluída na lista de e-mails autorizados do servidor.</p>
+    </div>
+  </section>
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#inicio" aria-label="Senai estoque início"><span class="brand-mark">S</span><span>Senai estoque<span class="brand-dot">.</span><small>GESTÃO DE INVENTÁRIO</small></span></a>
+    <div class="workspace-label">ESPAÇO DE TRABALHO</div>
+    <nav class="navigation" aria-label="Navegação principal">
+      <button class="nav-item active" data-page="inicio"><span class="nav-icon">⌂</span>Visão geral</button>
+      <div class="nav-group-label">GERENCIAMENTO</div>
+      <button class="nav-item" data-page="produtos"><span class="nav-icon">▦</span>Produtos <span class="nav-count" id="nav-products">0</span></button>
+      <button class="nav-item" data-page="categorias"><span class="nav-icon">◫</span>Categorias</button>
+      <button class="nav-item" data-page="fornecedores"><span class="nav-icon">♧</span>Fornecedores</button>
+      <button class="nav-item" data-page="locais"><span class="nav-icon">⌖</span>Locais de armazenamento</button>
+      <div class="nav-group-label">ADMINISTRAÇÃO</div>
+      <button class="nav-item" data-page="usuarios"><span class="nav-icon">♙</span>Usuários</button>
+    </nav>
+    <div class="sidebar-bottom"><div class="help-card"><span class="help-symbol">✳</span><strong>Precisa de ajuda?</strong><p>Consulte os guias de uso do inventário.</p><button id="help-btn">Ver guia <span>↗</span></button></div><div class="profile"><div class="avatar" id="profile-avatar">US</div><div class="profile-info"><strong id="signed-in-email">Conta autenticada</strong><small>Acesso autorizado</small></div><button class="profile-menu" id="logout-btn" aria-label="Sair da conta" title="Sair">↪</button></div></div>
+  </aside>
+  <main class="main-area">
+    <header class="topbar"><button class="mobile-menu" id="mobile-menu" aria-label="Abrir menu">☰</button><div class="breadcrumb"><span>Workspace</span><span class="crumb-sep">/</span><strong id="crumb-current">Visão geral</strong></div><div class="top-actions"><span class="today" id="today"></span><button class="button button-quiet install-app-button" id="install-app" type="button" aria-label="Instalar aplicativo" hidden><span aria-hidden="true">⇩</span><span class="install-label">Instalar app</span></button><button class="icon-button notification" aria-label="Notificações">♧<i></i></button><div class="top-avatar" id="top-avatar">US</div></div></header>
+    <div class="content" id="content"></div>
+    <footer class="footer"><span>Senai estoque <span class="footer-dot">•</span> Gestão simples, estoque organizado.</span><span>DEMONSTRAÇÃO INTERATIVA <span class="live-dot"></span></span></footer>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog id="record-dialog"><form id="record-form" method="dialog"><div class="dialog-top"><div><div class="eyebrow">NOVO REGISTRO</div><h2 id="dialog-title">Adicionar item</h2></div><button class="dialog-close" type="button" id="dialog-close" aria-label="Fechar">×</button></div><p class="dialog-description" id="dialog-description">Preencha os dados abaixo para continuar.</p><div class="form-fields" id="form-fields"></div><div class="dialog-actions"><button type="button" class="button button-quiet" id="cancel-button">Cancelar</button><button class="button button-primary" type="submit"><span id="submit-label">Salvar registro</span><span>→</span></button></div></form></dialog>
+  <dialog id="install-help-dialog"><div class="install-help"><div class="dialog-top"><div><div class="eyebrow">INSTALAR APLICATIVO</div><h2>Instale no seu dispositivo</h2></div><button class="dialog-close" type="button" id="install-help-close" aria-label="Fechar">×</button></div><p class="dialog-description">A instalação adiciona o app ao dispositivo; não baixa um arquivo APK.</p><ol><li><strong>Neste computador:</strong> abra o endereço no Chrome ou Edge, fora do navegador integrado do VS Code. Clique em “Instalar app” ou use o ícone de instalação na barra de endereços.</li><li><strong>Android:</strong> o site precisa estar publicado em um endereço HTTPS acessível pelo celular. No Chrome, abra o menu e escolha “Instalar app”.</li><li><strong>iPhone ou iPad:</strong> publique o site em HTTPS, abra-o no Safari, toque em “Compartilhar” e em “Adicionar à Tela de Início”.</li></ol><button class="button button-quiet" id="install-help-done" type="button">Entendi</button></div></dialog>
+  <script src="app.js"></script>
 </body>
 </html>

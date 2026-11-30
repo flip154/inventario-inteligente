@@ -1,17 +1,34 @@
+<<<<<<< HEAD
+=======
+// ============================================================================
+// 1. CONFIGURAÇÕES E METADADOS
+// ============================================================================
+
+const AUTH_SESSION_KEY = 'senai-estoque-auth-session';
+
+>>>>>>> cbd6abed953c04dabe1a1217310e03498ba7fc13
 const meta = {
   produtos: {
     title: 'Produtos',
     singular: 'Produto',
     icon: '▦',
+<<<<<<< HEAD
     description:
       'Acompanhe os itens do inventário, os níveis de estoque e onde cada produto está armazenado.',
+=======
+    description: 'Acompanhe os itens do inventário, os níveis de estoque e onde cada produto está armazenado.',
+>>>>>>> cbd6abed953c04dabe1a1217310e03498ba7fc13
     columns: [
       ['nome', 'Produto', 'sub'],
       ['categoria', 'Categoria'],
       ['fornecedor', 'Fornecedor'],
       ['local', 'Local'],
       ['quantidade', 'Em estoque', 'stock'],
+<<<<<<< HEAD
       ['status', 'Status', 'status'],
+=======
+      ['status', 'Status', 'status']
+>>>>>>> cbd6abed953c04dabe1a1217310e03498ba7fc13
     ],
     fields: [
       ['nome', 'Nome do produto', 'text', 'Ex.: Notebook Dell Inspiron 15', 1],
@@ -20,68 +37,112 @@ const meta = {
       ['fornecedor', 'Fornecedor', 'select', '', 0, 'fornecedores'],
       ['local', 'Local de armazenamento', 'select', '', 0, 'locais'],
       ['quantidade', 'Quantidade em estoque', 'number', '0', 1],
+<<<<<<< HEAD
       ['minimo', 'Estoque mínimo', 'number', '0', 0],
     ],
+=======
+      ['minimo', 'Estoque mínimo', 'number', '0', 0]
+    ]
+>>>>>>> cbd6abed953c04dabe1a1217310e03498ba7fc13
   },
   categorias: {
     title: 'Categorias',
     singular: 'Categoria',
     icon: '◫',
+<<<<<<< HEAD
     description:
       'Organize os produtos por tipo para encontrar o que precisa com facilidade.',
+=======
+    description: 'Organize os produtos por tipo para encontrar o que precisa com facilidade.',
+>>>>>>> cbd6abed953c04dabe1a1217310e03498ba7fc13
     columns: [
       ['nome', 'Categoria', 'sub'],
       ['descricao', 'Descrição'],
       ['produtos', 'Produtos'],
+<<<<<<< HEAD
       ['status', 'Status', 'status'],
     ],
     fields: [
       ['nome', 'Nome da categoria', 'text', 'Ex.: Eletrônicos', 1],
       ['descricao', 'Descrição', 'text', 'Para que serve esta categoria?', 0],
     ],
+=======
+      ['status', 'Status', 'status']
+    ],
+    fields: [
+      ['nome', 'Nome da categoria', 'text', 'Ex.: Eletrônicos', 1],
+      ['descricao', 'Descrição', 'text', 'Para que serve esta categoria?', 0]
+    ]
+>>>>>>> cbd6abed953c04dabe1a1217310e03498ba7fc13
   },
   fornecedores: {
     title: 'Fornecedores',
     singular: 'Fornecedor',
     icon: '♧',
+<<<<<<< HEAD
     description:
       'Mantenha contatos e informações de quem abastece seu estoque em um só lugar.',
+=======
+    description: 'Mantenha contatos e informações de quem abastece seu estoque em um só lugar.',
+>>>>>>> cbd6abed953c04dabe1a1217310e03498ba7fc13
     columns: [
       ['nome', 'Fornecedor', 'sub'],
       ['contato', 'Pessoa de contato'],
       ['email', 'E-mail'],
       ['telefone', 'Telefone'],
       ['categoria', 'Especialidade'],
+<<<<<<< HEAD
       ['status', 'Status', 'status'],
+=======
+      ['status', 'Status', 'status']
+>>>>>>> cbd6abed953c04dabe1a1217310e03498ba7fc13
     ],
     fields: [
       ['nome', 'Nome do fornecedor', 'text', 'Ex.: TechSupply Brasil', 1],
       ['contato', 'Pessoa de contato', 'text', 'Nome de quem atende', 1],
       ['email', 'E-mail', 'email', 'contato@empresa.com.br', 0],
       ['telefone', 'Telefone', 'tel', '(11) 99999-0000', 0],
+<<<<<<< HEAD
       ['categoria', 'Categoria de fornecimento', 'text', 'Ex.: Tecnologia', 0],
     ],
+=======
+      ['categoria', 'Categoria de fornecimento', 'text', 'Ex.: Tecnologia', 0]
+    ]
+>>>>>>> cbd6abed953c04dabe1a1217310e03498ba7fc13
   },
   locais: {
     title: 'Locais de armazenamento',
     singular: 'Local de armazenamento',
     icon: '⌖',
+<<<<<<< HEAD
     description:
       'Saiba onde cada item está guardado e quem é responsável pelo espaço.',
+=======
+    description: 'Saiba onde cada item está guardado e quem é responsável pelo espaço.',
+>>>>>>> cbd6abed953c04dabe1a1217310e03498ba7fc13
     columns: [
       ['nome', 'Local', 'sub'],
       ['categoria', 'Tipo de estoque'],
       ['setor', 'Setor / endereço'],
       ['itens', 'Itens armazenados'],
       ['responsavel', 'Responsável'],
+<<<<<<< HEAD
       ['status', 'Status', 'status'],
+=======
+      ['status', 'Status', 'status']
+>>>>>>> cbd6abed953c04dabe1a1217310e03498ba7fc13
     ],
     fields: [
       ['nome', 'Nome do local', 'text', 'Ex.: Estoque principal', 1],
       ['categoria', 'Categoria do estoque', 'text', 'Ex.: Geral', 0],
       ['setor', 'Setor ou endereço', 'text', 'Ex.: Prédio A · Térreo', 0],
+<<<<<<< HEAD
       ['responsavel', 'Pessoa responsável', 'text', 'Nome do responsável', 0],
     ],
+=======
+      ['responsavel', 'Pessoa responsável', 'text', 'Nome do responsável', 0]
+    ]
+>>>>>>> cbd6abed953c04dabe1a1217310e03498ba7fc13
   },
   usuarios: {
     title: 'Usuários',
@@ -93,12 +154,17 @@ const meta = {
       ['email', 'E-mail'],
       ['cpf', 'CPF'],
       ['cargo', 'Cargo'],
+<<<<<<< HEAD
       ['status', 'Status', 'status'],
+=======
+      ['status', 'Status', 'status']
+>>>>>>> cbd6abed953c04dabe1a1217310e03498ba7fc13
     ],
     fields: [
       ['nome', 'Nome completo', 'text', 'Ex.: Mariana Alves', 1],
       ['cpf', 'CPF ou número do crachá', 'text', '000.000.000-00', 1],
       ['email', 'E-mail', 'email', 'nome@empresa.com.br', 1],
+<<<<<<< HEAD
       [
         'cargo',
         'Cargo ou perfil',
@@ -111,18 +177,36 @@ const meta = {
     ],
   },
 };
+=======
+      ['cargo', 'Cargo ou perfil', 'select', '', 1, null, ['Funcionário', 'Supervisor', 'Gerente', 'Administradora']]
+    ]
+  }
+};
+
+// ============================================================================
+// 2. ESTADO DA APLICAÇÃO
+// ============================================================================
+
+>>>>>>> cbd6abed953c04dabe1a1217310e03498ba7fc13
 let data = {
   produtos: [],
   categorias: [],
   fornecedores: [],
   locais: [],
+<<<<<<< HEAD
   usuarios: [],
 };
+=======
+  usuarios: []
+};
+
+>>>>>>> cbd6abed953c04dabe1a1217310e03498ba7fc13
 let currentPage = 'inicio';
 let toastTimer;
 let dataReady = false;
 let loadError = '';
 let deferredInstallPrompt = null;
+<<<<<<< HEAD
 const AUTH_SESSION_KEY = 'senai-estoque-auth-session';
 let supabaseConfig = null;
 let authSession = null;
@@ -355,10 +439,28 @@ const esc = (v = '') =>
         c
       ],
   );
+=======
+let supabaseConfig = null;
+let authSession = null;
+
+// ============================================================================
+// 3. UTILITÁRIOS GERAIS
+// ============================================================================
+
+const esc = (v = '') => String(v).replace(/[&<>"']/g, c => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}[c]));
+
+>>>>>>> cbd6abed953c04dabe1a1217310e03498ba7fc13
 function notify(message) {
   const box = document.getElementById('toast');
   box.textContent = message;
   box.classList.add('show');
+<<<<<<< HEAD
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => box.classList.remove('show'), 2600);
 }
@@ -707,3 +809,10 @@ setupPwa();
 initializeAuth();
 
 // teste js
+=======
+  
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => box.classList.remove('show'), 2600);
+}
+
+>>>>>>> cbd6abed953c04dabe1a1217310e03498ba7fc13

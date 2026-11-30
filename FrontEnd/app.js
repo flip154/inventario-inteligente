@@ -345,3 +345,323 @@ function bindAuth() {
   });
 }
 
+// ============================================================================
+// 5. COMUNICAÇÃO COM A API
+// ============================================================================
+
+async function apiRequest(options = {}) {
+  const token = await validAccessToken();
+  const headers = {
+    ...(options.headers || {}),
+    Authorization: 'Bearer ' + token,
+    Accept: 'application/json'
+  };
+
+  const response = await fetch('/api', { ...options, headers });
+  let result = {};
+  try {
+    result = await response.json();
+  } catch {}
+
+  if (response.status === 401) {
+    clearAuthSession();
+    showAuth(result.error || 'Sua sessão terminou. Entre novamente.');
+    throw new Error(result.error || 'Sua sessão terminou. Entre novamente.');
+  }
+
+  if (!response.ok) {
+    throw new Error(result.error || 'O servidor não conseguiu concluir a solicitação.');
+  }
+
+  return result;
+}
+
+async function loadData() {
+  return apiRequest();
+}
+
+async function persist() {
+  try {
+    await apiRequest({
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    return true;
+  } catch (error) {
+    notify(error instanceof Error ? error.message : 'Não foi possível salvar no servidor.');
+    return false;
+  }
+}
+
+// ============================================================================
+// 6. PWA E INSTALAÇÃO
+// ============================================================================
+
+function setupPwa() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker
+      .register('./service-worker.js')
+      .catch(error => console.error('Não foi possível habilitar o modo offline:', error));
+  }
+
+  const installButton = document.getElementById('install-app');
+  const installHelp = document.getElementById('install-help-dialog');
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+  if (isStandalone) return;
+
+  installButton.hidden = false;
+
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    installButton.hidden = true;
+    notify('Aplicativo instalado com sucesso.');
+  });
+
+  installButton.onclick = async () => {
+    if (!deferredInstallPrompt) {
+      installHelp.showModal();
+      return;
+    }
+
+    deferredInstallPrompt.prompt();
+    const choice = await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+
+    if (choice.outcome === 'accepted') {
+      installButton.hidden = true;
+    } else {
+      notify('Instalação cancelada. Você pode tentar novamente pelo menu do navegador.');
+    }
+  };
+
+  document.getElementById('install-help-close').onclick = () => installHelp.close();
+  document.getElementById('install-help-done').onclick = () => installHelp.close();
+  installHelp.addEventListener('click', event => {
+    if (event.target === installHelp) installHelp.close();
+  });
+}
+
+// ============================================================================
+// 7. NAVEGAÇÃO E RENDERIZAÇÃO PRINCIPAL
+// ============================================================================
+
+function setPage(page) {
+  currentPage = page;
+  document.querySelectorAll('.nav-item').forEach(b => {
+    b.classList.toggle('active', b.dataset.page === page);
+  });
+  document.getElementById('crumb-current').textContent = page === 'inicio' ? 'Visão geral' : meta[page].title;
+  document.getElementById('sidebar').classList.remove('open');
+  render();
+}
+
+function refreshNavigation() {
+  document.getElementById('nav-products').textContent = data.produtos.length;
+}
+
+function render() {
+  if (!dataReady) {
+    document.getElementById('content').innerHTML = `
+      <section class="page-head">
+        <div>
+          <div class="eyebrow">CONEXÃO NECESSÁRIA</div>
+          <h1>Não foi possível carregar o inventário</h1>
+          <p>${esc(loadError || 'Conecte o servidor e o Supabase para acessar os dados.')}</p>
+        </div>
+        <button class="button button-primary" onclick="location.reload()">Tentar novamente</button>
+      </section>
+    `;
+    return;
+  }
+
+  refreshNavigation();
+  currentPage === 'inicio' ? renderDashboard() : renderTable(currentPage);
+}
+
+// ============================================================================
+// 8. COMPONENTES DE DASHBOARD
+// ============================================================================
+
+function renderDashboard() {
+  const totalUnits = data.produtos.reduce((n, p) => n + (Number(p.quantidade) || 0), 0);
+  const low = data.produtos.filter(p => Number(p.quantidade) <= Number(p.minimo)).length;
+  const actions = ['produtos', 'categorias', 'fornecedores', 'locais'];
+  const formattedDate = new Intl.DateTimeFormat('pt-BR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long'
+  }).format(new Date()).toLocaleUpperCase('pt-BR');
+
+  const categoryChipsHTML = data.categorias
+    .map(c => `<span class="category-chip">${esc(c.nome)} <b>${data.produtos.filter(p => p.categoria === c.nome).length}</b></span>`)
+    .join('') || '<span class="category-chip">Nenhuma categoria cadastrada</span>';
+
+  document.getElementById('content').innerHTML = `
+    <section class="page-head">
+      <div>
+        <div class="eyebrow">${formattedDate}</div>
+        <h1>Seu inventário, em dia<span style="color:#6074ee">.</span></h1>
+        <p>Aqui está um resumo do que acontece no seu espaço de trabalho.</p>
+      </div>
+      <button class="button button-primary" id="dashboard-add"><span>＋</span> Novo cadastro</button>
+    </section>
+
+    <section class="metrics" aria-label="Resumo do inventário">
+      ${metric('Produtos cadastrados', data.produtos.length, '▦', '+2 este mês', '')}
+      ${metric('Unidades em estoque', totalUnits, '◫', 'Itens distribuídos nos seus locais', 'green')}
+      ${metric('Categorias ativas', data.categorias.length, '⌘', 'Organização do catálogo', 'orange')}
+      ${metric('Estoque baixo', low, '↘', low ? 'Itens precisam de atenção' : 'Tudo em níveis saudáveis', 'pink')}
+    </section>
+
+    <section class="dashboard-grid">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Atividade recente</h2>
+            <p>Uma visão rápida das ações no inventário</p>
+          </div>
+          <button class="text-link" id="activity-link">Ver produtos →</button>
+        </div>
+        <div class="activity-list">${activity()}</div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Acesso rápido</h2>
+            <p>O que você quer organizar hoje?</p>
+          </div>
+        </div>
+        <div class="quick-grid">
+          ${actions.map(k => `
+            <button class="quick-action" data-quick="${k}">
+              <span>${meta[k].icon}</span>
+              <strong>${meta[k].title}</strong>
+              <small>${data[k].length} cadastrados</small>
+            </button>
+          `).join('')}
+        </div>
+      </article>
+    </section>
+
+    <section class="report-grid">
+      <article class="report-card">
+        <h3>Produtos por categoria</h3>
+        ${categoryBars()}
+      </article>
+      <article class="report-card">
+        <h3>Categorias do seu inventário</h3>
+        <div class="category-chips">${categoryChipsHTML}</div>
+      </article>
+    </section>
+
+    <div class="demo-note">
+      <span>✳</span>
+      <p><strong>Dados sincronizados.</strong> As alterações são gravadas no banco Supabase pelo servidor.</p>
+    </div>
+  `;
+
+  document.getElementById('dashboard-add').onclick = () => openPicker();
+  document.getElementById('activity-link').onclick = () => setPage('produtos');
+  document.querySelectorAll('[data-quick]').forEach(b => {
+    b.onclick = () => setPage(b.dataset.quick);
+  });
+}
+
+function metric(label, value, icon, note, color) {
+  return `
+    <article class="metric">
+      <div class="metric-top">${label}<span class="metric-icon ${color}">${icon}</span></div>
+      <div class="metric-value">${value}</div>
+      <div class="metric-note">${note}</div>
+    </article>
+  `;
+}
+
+function activity() {
+  const records = data.produtos.slice(0, 3);
+  if (!records.length) {
+    return '<p class="empty-activity">Seus registros recentes aparecerão aqui quando você adicionar produtos.</p>';
+  }
+
+  return records.map((p, i) => `
+    <div class="activity-item">
+      <span class="activity-symbol">${i === 0 ? '＋' : '▦'}</span>
+      <div class="activity-copy">
+        <strong>${i === 0 ? 'Produto disponível no inventário' : 'Item cadastrado'} · ${esc(p.nome)}</strong>
+        <span>${esc(p.categoria)}${p.local ? ' · ' + esc(p.local) : ''}</span>
+      </div>
+      <span class="activity-time">${i === 0 ? 'Agora' : 'Demonstração'}</span>
+    </div>
+  `).join('');
+}
+
+function categoryBars() {
+  if (!data.categorias.length) {
+    return '<span class="category-chip">Adicione uma categoria para começar.</span>';
+  }
+
+  const max = Math.max(...data.categorias.map(x => data.produtos.filter(p => p.categoria === x.nome).length), 1);
+
+  return data.categorias.slice(0, 5).map(c => {
+    const n = data.produtos.filter(p => p.categoria === c.nome).length;
+    const width = Math.max((n / max) * 100, n ? 9 : 0);
+
+    return `
+      <div class="stock-row">
+        <span class="stock-label">${esc(c.nome)}</span>
+        <div class="stock-track">
+          <div class="stock-fill" style="width:${width}%"></div>
+        </div>
+        <span class="stock-number">${n}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+// ============================================================================
+// 9. COMPONENTES DE TABELA E LISTAGEM
+// ============================================================================
+
+function renderTable(key) {
+  const m = meta[key];
+  const rows = data[key];
+
+  const extraProductReport = key === 'produtos' ? `
+    <section class="report-grid">
+      <article class="report-card">
+        <h3>Níveis de estoque</h3>
+        ${inventoryBars()}
+      </article>
+      <article class="report-card">
+        <h3>Dica para sua organização</h3>
+        <p style="font-size:10px;color:#8290a4;line-height:1.8;margin:0">
+          Acompanhe a coluna <strong>Em estoque</strong>. Quando a quantidade chega ao limite mínimo, o item é sinalizado para ajudar você a planejar a reposição.
+        </p>
+      </article>
+    </section>
+  ` : '';
+
+  document.getElementById('content').innerHTML = `
+    <section class="page-head">
+      <div>
+        <div class="eyebrow">SEU ESPAÇO DE TRABALHO</div>
+        <h1>${m.title}</h1>
+        <p>${m.description}</p>
+      </div>
+      <button class="button button-primary" id="add-record"><span>＋</span> Cadastrar ${m.singular.toLowerCase()}</button>
+    </section>
+
+    <section class="table-panel">
+      <div class="table-toolbar">
+        <span class="table-count"><strong>${rows.length}</strong>${rows.length === 1 ? 'registro' : 'registros'} no total</span>
+        <label class="search-box">
+          <span>⌕</span>
+          <input id="table-search" type="search" placeholder="Buscar ${m.singular.toLowerCase()}..." aria-label="

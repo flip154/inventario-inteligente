@@ -126,3 +126,24 @@ let deferredInstallPrompt = null;
 let supabaseConfig = null;
 let authSession = null;
 
+// ============================================================================
+// 3. UTILITÁRIOS GERAIS
+// ============================================================================
+
+const esc = (v = '') => String(v).replace(/[&<>"']/g, c => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}[c]));
+
+function notify(message) {
+  const box = document.getElementById('toast');
+  box.textContent = message;
+  box.classList.add('show');
+  
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => box.classList.remove('show'), 2600);
+}
+

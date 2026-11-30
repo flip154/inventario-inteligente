@@ -433,3 +433,5 @@ if (isset($_GET['api']) || in_array(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP
         exit;
     }
 }
+
+// addd

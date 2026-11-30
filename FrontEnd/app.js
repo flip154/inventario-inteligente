@@ -106,3 +106,23 @@ const meta = {
   }
 };
 
+// ============================================================================
+// 2. ESTADO DA APLICAÇÃO
+// ============================================================================
+
+let data = {
+  produtos: [],
+  categorias: [],
+  fornecedores: [],
+  locais: [],
+  usuarios: []
+};
+
+let currentPage = 'inicio';
+let toastTimer;
+let dataReady = false;
+let loadError = '';
+let deferredInstallPrompt = null;
+let supabaseConfig = null;
+let authSession = null;
+

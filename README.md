@@ -65,17 +65,17 @@ O logotipo representa o sistema Senai Estoque – Gestão de Inventário. Deve s
 
 ## 📁 Organização das pastas
 
-- `frontend/`: HTML, estilos, JavaScript, manifesto, service worker e ícones do PWA.
-- `backend/`: API e roteador PHP, integração Supabase e configuração privada do servidor.
-- `backend/data/`: banco SQLite antigo, mantido como origem da migração inicial para o Supabase.
+- `FrontEnd/`: HTML, estilos, JavaScript, manifesto, service worker e ícones do PWA.
+- `BackEnd/`: API e roteador PHP, integração Supabase e configuração privada do servidor.
+- `BackEnd/data/`: banco SQLite antigo, mantido como origem da migração inicial para o Supabase.
 
 ## ⚙️ Configurar Supabase e acesso de usuários
 
 1. No Supabase, crie as contas em **Authentication → Users → Add user**. O aplicativo não permite cadastro público.
 2. Em **Authentication → URL Configuration**, adicione o endereço do site às URLs permitidas. Para uso local, utilize `http://localhost:8000`.
 3. Copie a **Project URL**, a chave pública **anon/publishable** e a chave secreta do servidor (`service_role` ou `sb_secret_`).
-4. Copie `backend/.env.example` para `backend/.env` e preencha `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` e `SUPABASE_ALLOWED_EMAILS`.
-5. No **SQL Editor**, execute `backend/supabase-schema.sql`.
+4. Copie `BackEnd/.env.example` para `BackEnd/.env` e preencha `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` e `SUPABASE_ALLOWED_EMAILS`. Mantenha a chave secreta somente nesse arquivo local.
+5. No **SQL Editor**, execute `BackEnd/supabase-schema.sql`.
 
 A API valida cada sessão com Supabase Auth. Contas fora da lista de e-mails autorizados são bloqueadas.
 
@@ -88,7 +88,7 @@ Instale PHP 8 ou mais recente com as extensões OpenSSL, PDO e PDO_SQLite habili
 Execute o servidor na raiz do projeto:
 
 ```bash
-php -S localhost:8000 -t frontend backend/router.php
+php -S localhost:8000 -t FrontEnd BackEnd/router.php
 ```
 
 Abra o endereço:

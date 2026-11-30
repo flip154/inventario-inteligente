@@ -2,7 +2,7 @@ const CACHE_NAME = "senai-estoque-v6";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css",
+  "./Css/style.css",
   "./app.js",
   "./manifest.webmanifest",
   "./icons/icon.svg",

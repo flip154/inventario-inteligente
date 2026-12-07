@@ -73,6 +73,20 @@ async function supabase(path, { method = 'GET', body } = {}) {
   return text ? JSON.parse(text) : null;
 }
 
+async function supabaseAsUser(path, token, { method = 'POST', body } = {}) {
+  const url = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || '';
+  if (!url || !key) throw new Error('Configure SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY nas variáveis da Vercel.');
+  const headers = { apikey: key, Authorization: `Bearer ${token}`, Accept: 'application/json', 'Content-Type': 'application/json' };
+  const result = await fetch(`${url}/rest/v1/${path}`, { method, headers, body: JSON.stringify(body) });
+  const text = await result.text();
+  if (!result.ok) {
+    console.error('Supabase user RPC error', result.status, text);
+    throw new Error('O Supabase recusou a operação. Confira as permissões da conta e o schema instalado.');
+  }
+  return text ? JSON.parse(text) : null;
+}
+
 async function authorize(request) {
   const bearer = /^Bearer\s+(.+)$/i.exec(request.headers.authorization || '');
   if (!bearer) { const error = new Error('Entre com sua conta para continuar.'); error.status = 401; throw error; }
@@ -85,6 +99,29 @@ async function authorize(request) {
   if (result.status === 401 || result.status === 403) { const error = new Error('Sua sessão expirou ou não é válida. Entre novamente.'); error.status = 401; throw error; }
   if (!result.ok || !user.email) throw new Error('Não foi possível validar sua sessão no Supabase Auth. Tente novamente.');
   if (!allowed.includes(user.email.toLowerCase())) { const error = new Error('Sua conta não está autorizada a acessar o inventário.'); error.status = 401; throw error; }
+  return bearer[1];
+}
+
+async function loadInventory(userToken) {
+  const result = await supabase('rpc/carregar_inventario');
+  if (!result || !result.dados) throw new Error('Execute BackEnd/supabase-schema.sql no projeto Supabase.');
+  if (!result.inicializado) {
+    const seed = initialData();
+    validate(seed);
+    await supabaseAsUser('rpc/salvar_inventario', userToken, { body: { dados: seed } });
+    const initialized = await supabase('rpc/carregar_inventario');
+    return initialized?.dados || seed;
+  }
+  return result.dados;
+}
+
+async function stockReport(userToken) {
+  const [inventory, movements, notifications] = await Promise.all([
+    loadInventory(userToken),
+    supabase('stock_movements?select=id,product_code,product_name,movement_type,quantity,balance_after,actor_email,created_at&order=created_at.desc'),
+    supabase('stock_notifications?select=id,title,message,tone,actor_email,created_at&order=created_at.desc&limit=100'),
+  ]);
+  return { products: inventory.produtos || [], movements: movements || [], notifications: notifications || [] };
 }
 
 module.exports = async function handler(request, response) {
@@ -95,18 +132,31 @@ module.exports = async function handler(request, response) {
     return;
   }
   try {
-    await authorize(request);
+    const userToken = await authorize(request);
+    const action = new URL(request.url || '/', 'http://localhost').searchParams.get('action');
     if (request.method === 'GET') {
-      const result = await supabase('rpc/carregar_inventario');
-      if (!result || !result.dados) throw new Error('Execute BackEnd/supabase-schema.sql no projeto Supabase.');
-      if (!result.inicializado) {
-        const seed = initialData();
-        validate(seed);
-        await supabase('rpc/salvar_inventario', { method: 'POST', body: { dados: seed } });
-        response.status(200).json(seed);
-        return;
-      }
-      response.status(200).json(result.dados);
+      response.status(200).json(action === 'stock_report' ? await stockReport(userToken) : await loadInventory(userToken));
+      return;
+    }
+    if (request.body?.action === 'stock_movement') {
+      const result = await supabaseAsUser('rpc/registrar_movimentacao_estoque', userToken, {
+        body: {
+          pin: request.body.pin,
+          codigo_produto: request.body.productCode,
+          tipo: request.body.type,
+          quantidade: request.body.quantity,
+        },
+      });
+      if (!result?.ok) { const error = new Error(result?.error || 'Não foi possível registrar a movimentação.'); error.status = 400; throw error; }
+      response.status(200).json({ quantity: result.quantidade, status: result.status });
+      return;
+    }
+    if (request.body?.action === 'configure_stock_pin') {
+      const result = await supabaseAsUser('rpc/configurar_pin_estoque', userToken, {
+        body: { novo_pin: request.body.newPin, pin_atual: request.body.currentPin || null },
+      });
+      if (!result?.ok) { const error = new Error(result?.error || 'Não foi possível salvar o PIN.'); error.status = 400; throw error; }
+      response.status(200).json({ ok: true });
       return;
     }
     try {
@@ -115,7 +165,7 @@ module.exports = async function handler(request, response) {
       error.status = 400;
       throw error;
     }
-    await supabase('rpc/salvar_inventario', { method: 'POST', body: { dados: request.body } });
+    await supabaseAsUser('rpc/salvar_inventario', userToken, { body: { dados: request.body } });
     response.status(200).json({ saved: true });
   } catch (error) {
     const status = error.status || (error instanceof SyntaxError ? 400 : 500);

@@ -1,9 +1,11 @@
-const CACHE_NAME = "senai-estoque-v6";
+const CACHE_NAME = "senai-estoque-v27";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./Css/style.css",
+  "./styles.css",
+  "./assets/inventario-de-estoque.jpeg",
   "./app.js",
+  "./stock-movements.js",
   "./manifest.webmanifest",
   "./icons/icon.svg",
   "./icons/icon-180.png",
@@ -65,3 +67,4 @@ self.addEventListener("fetch", (event) => {
     }),
   );
 });
+

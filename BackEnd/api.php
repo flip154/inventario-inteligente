@@ -43,12 +43,18 @@ function supabase_credentials(): array
     return [$url, $key, $anonKey, $allowedEmails];
 }
 
-function authenticated_user(): array
+function request_access_token(): string
 {
     $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
     if (preg_match('/^Bearer\\s+(.+)$/i', trim($authorization), $matches) !== 1) {
         throw new UnauthorizedException('Entre com sua conta para continuar.');
     }
+    return $matches[1];
+}
+
+function authenticated_user(): array
+{
+    $accessToken = request_access_token();
     [$url, , $anonKey, $allowedEmails] = supabase_credentials();
     $allowed = array_values(array_filter(array_map(static fn (string $email): string => strtolower(trim($email)), explode(',', $allowedEmails))));
     if ($allowed === []) {
@@ -56,7 +62,7 @@ function authenticated_user(): array
     }
     $context = stream_context_create(['http' => [
         'method' => 'GET',
-        'header' => "apikey: " . $anonKey . "\r\nAuthorization: Bearer " . $matches[1] . "\r\nAccept: application/json",
+        'header' => "apikey: " . $anonKey . "\r\nAuthorization: Bearer " . $accessToken . "\r\nAccept: application/json",
         'ignore_errors' => true,
         'timeout' => 10,
     ]]);
@@ -148,6 +154,59 @@ function supabase_request(string $endpoint, string $method = 'GET', ?array $payl
     return $decoded;
 }
 
+function supabase_user_request(string $endpoint, string $accessToken, string $method = 'POST', ?array $payload = null): array|null
+{
+    [$url, , $anonKey] = supabase_credentials();
+    $headers = [
+        'Accept: application/json',
+        'apikey: ' . $anonKey,
+        'Authorization: Bearer ' . $accessToken,
+    ];
+    $options = [
+        'method' => $method,
+        'header' => implode("\r\n", $headers),
+        'ignore_errors' => true,
+        'timeout' => 15,
+    ];
+    if ($payload !== null) {
+        $options['header'] .= "\r\nContent-Type: application/json";
+        $options['content'] = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    }
+
+    $context = stream_context_create(['http' => $options]);
+    set_error_handler(static fn (): bool => true, E_WARNING);
+    try {
+        $response = file_get_contents($url . '/rest/v1/' . $endpoint, false, $context);
+    } finally {
+        restore_error_handler();
+    }
+    $status = 0;
+    foreach ($http_response_header ?? [] as $header) {
+        if (preg_match('/^HTTP\/\S+\s+(\d{3})/', $header, $matches) === 1) {
+            $status = (int)$matches[1];
+        }
+    }
+    if ($status === 401 || $status === 403) {
+        throw new UnauthorizedException('Sua sessão não está autorizada a executar esta operação.');
+    }
+    if ($response === false || $status < 200 || $status >= 300) {
+        error_log('Falha na chamada Supabase autenticada (' . $status . '): ' . (string)$response);
+        throw new RuntimeException('O Supabase recusou a operação. Confira as permissões da conta e as funções instaladas.');
+    }
+    if ($response === '') {
+        return null;
+    }
+    try {
+        $decoded = json_decode($response, true, 512, JSON_THROW_ON_ERROR);
+    } catch (JsonException $error) {
+        throw new RuntimeException('O Supabase retornou uma resposta inválida.');
+    }
+    if (!is_array($decoded)) {
+        throw new RuntimeException('O Supabase retornou dados em um formato inesperado.');
+    }
+    return $decoded;
+}
+
 function migrate_local_inventory(): array
 {
     if (is_file(LEGACY_DATA_FILE)) {
@@ -166,7 +225,7 @@ function migrate_local_inventory(): array
     return initial_data();
 }
 
-function load_supabase_data(): array
+function load_supabase_data(?string $accessToken = null): array
 {
     $result = supabase_request('rpc/carregar_inventario');
     if (!is_array($result) || !isset($result['inicializado'], $result['dados']) || !is_array($result['dados'])) {
@@ -176,11 +235,27 @@ function load_supabase_data(): array
     if ($result['inicializado'] !== true) {
         $seed = migrate_local_inventory();
         validate_data($seed);
-        supabase_request('rpc/salvar_inventario', 'POST', ['dados' => $seed]);
-        return $seed;
+        if ($accessToken === null) {
+            throw new RuntimeException('Entre novamente para inicializar o inventário.');
+        }
+        supabase_user_request('rpc/salvar_inventario', $accessToken, 'POST', ['dados' => $seed]);
+        $initialized = supabase_request('rpc/carregar_inventario');
+        return is_array($initialized['dados'] ?? null) ? $initialized['dados'] : $seed;
     }
 
     return $result['dados'];
+}
+
+function load_stock_report(string $accessToken): array
+{
+    $inventory = load_supabase_data($accessToken);
+    $movements = supabase_request('stock_movements?select=id,product_code,product_name,movement_type,quantity,balance_after,actor_email,created_at&order=created_at.desc');
+    $notifications = supabase_request('stock_notifications?select=id,title,message,tone,actor_email,created_at&order=created_at.desc&limit=100');
+    return [
+        'products' => $inventory['produtos'] ?? [],
+        'movements' => $movements ?? [],
+        'notifications' => $notifications ?? [],
+    ];
 }
 
 function validate_data(array &$payload): void
@@ -399,9 +474,13 @@ if (isset($_GET['api']) || in_array(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP
     }
 
     try {
+        $accessToken = request_access_token();
         authenticated_user();
         if ($method === 'GET') {
-            echo json_encode(load_supabase_data(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            $result = ($_GET['action'] ?? '') === 'stock_report'
+                ? load_stock_report($accessToken)
+                : load_supabase_data($accessToken);
+            echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             exit;
         }
 
@@ -409,8 +488,32 @@ if (isset($_GET['api']) || in_array(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP
         if (!is_array($payload)) {
             throw new InvalidArgumentException('Dados de inventário inválidos.');
         }
+        if (($payload['action'] ?? '') === 'stock_movement') {
+            $result = supabase_user_request('rpc/registrar_movimentacao_estoque', $accessToken, 'POST', [
+                'pin' => $payload['pin'] ?? '',
+                'codigo_produto' => $payload['productCode'] ?? '',
+                'tipo' => $payload['type'] ?? '',
+                'quantidade' => $payload['quantity'] ?? 0,
+            ]);
+            if (($result['ok'] ?? false) !== true) {
+                throw new InvalidArgumentException((string)($result['error'] ?? 'Não foi possível registrar a movimentação.'));
+            }
+            echo json_encode(['quantity' => $result['quantidade'], 'status' => $result['status']], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        if (($payload['action'] ?? '') === 'configure_stock_pin') {
+            $result = supabase_user_request('rpc/configurar_pin_estoque', $accessToken, 'POST', [
+                'novo_pin' => $payload['newPin'] ?? '',
+                'pin_atual' => $payload['currentPin'] ?? null,
+            ]);
+            if (($result['ok'] ?? false) !== true) {
+                throw new InvalidArgumentException((string)($result['error'] ?? 'Não foi possível salvar o PIN.'));
+            }
+            echo json_encode(['ok' => true]);
+            exit;
+        }
         validate_data($payload);
-        supabase_request('rpc/salvar_inventario', 'POST', ['dados' => $payload]);
+        supabase_user_request('rpc/salvar_inventario', $accessToken, 'POST', ['dados' => $payload]);
         echo json_encode(['saved' => true]);
         exit;
     } catch (UnauthorizedException $error) {

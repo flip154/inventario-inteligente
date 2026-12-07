@@ -1,4 +1,4 @@
-# Senai Estoque · Gerênciamento de Inventário
+# Estoque Inteligente · Gestão de Inventário
 
 ## 📌 Escopo do Projeto
 
@@ -22,6 +22,8 @@ O sistema oferece uma plataforma web em português, desenvolvida com PHP, HTML, 
 - Autenticação de usuários pelo Supabase Auth.
 - Controle de acesso por e-mails autorizados.
 - Integração com banco de dados Supabase.
+- Registro de entradas e saídas de estoque com PIN por usuário.
+- Relatório CSV de movimentações e notificações compartilhadas.
 - Importação inicial dos dados do SQLite para o Supabase.
 - Instalação como aplicativo PWA.
 - Interface adaptada para computadores e dispositivos móveis.
@@ -48,6 +50,7 @@ O logotipo representa o sistema Senai Estoque – Gestão de Inventário. Deve s
 - CSS
 - JavaScript
 - PHP 8 ou superior
+- Node.js para as funções serverless da Vercel
 - Supabase
 - Supabase Auth
 - PostgreSQL
@@ -66,7 +69,8 @@ O logotipo representa o sistema Senai Estoque – Gestão de Inventário. Deve s
 ## 📁 Organização das pastas
 
 - `FrontEnd/`: HTML, estilos, JavaScript, manifesto, service worker e ícones do PWA.
-- `BackEnd/`: API e roteador PHP, integração Supabase e configuração privada do servidor.
+- `api/`: funções serverless Node.js usadas na Vercel.
+- `BackEnd/`: API e roteador PHP para execução local, integração Supabase e configuração privada do servidor.
 - `BackEnd/data/`: banco SQLite antigo, mantido como origem da migração inicial para o Supabase.
 
 ## ⚙️ Configurar Supabase e acesso de usuários

@@ -74,12 +74,27 @@ O logotipo representa o sistema Senai Estoque – Gestão de Inventário. Deve s
 1. No Supabase, crie as contas em **Authentication → Users → Add user**. O aplicativo não permite cadastro público.
 2. Em **Authentication → URL Configuration**, adicione o endereço do site às URLs permitidas. Para uso local, utilize `http://localhost:8000`.
 3. Copie a **Project URL**, a chave pública **anon/publishable** e a chave secreta do servidor (`service_role` ou `sb_secret_`).
-4. Copie `BackEnd/.env.example` para `BackEnd/.env` e preencha `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` e `SUPABASE_ALLOWED_EMAILS`. Mantenha a chave secreta somente nesse arquivo local.
+4. Para execução local com PHP, copie `BackEnd/.env.example` para `BackEnd/.env` e preencha as quatro variáveis. Mantenha a chave secreta somente nesse arquivo local.
 5. No **SQL Editor**, execute `BackEnd/supabase-schema.sql`.
 
 A API valida cada sessão com Supabase Auth. Contas fora da lista de e-mails autorizados são bloqueadas.
 
-A chave secreta nunca deve ser colocada no frontend ou publicada no GitHub. O arquivo `.env` está excluído do Git.
+A chave secreta nunca deve ser colocada no frontend ou enviada ao GitHub. Os arquivos `.env` e `.vercel` estão excluídos do Git.
+
+## ☁️ Publicar na Vercel sem GitHub
+
+O projeto inclui funções Node.js em `api/` para atender `/api` e `/api/config`, além do site estático em `FrontEnd/`. Na criação do projeto na Vercel, use o CLI (`vercel`) para criar ou vincular o projeto sem conectar um repositório Git. Faça o deploy pela pasta local com `vercel --prod`; não conecte um repositório Git.
+
+Mantenha a raiz do projeto como diretório raiz; `vercel.json` já aponta o diretório estático para `FrontEnd`. Cadastre estas variáveis no projeto Vercel para os ambientes **Production**, **Preview** e **Development**:
+
+- `SUPABASE_URL`: URL HTTPS do projeto Supabase.
+- `SUPABASE_PUBLISHABLE_KEY`: chave pública `sb_publishable_...` (ou chave legada `anon`).
+- `SUPABASE_SECRET_KEY`: chave secreta `sb_secret_...` (ou chave legada `service_role`).
+- `SUPABASE_ALLOWED_EMAILS`: e-mails autorizados separados por vírgula.
+
+Depois de executar o SQL do schema e cadastrar as variáveis, faça o deploy pelo CLI da Vercel (`vercel` para vincular/criar o projeto e `vercel --prod` para publicar). O arquivo `.vercel` e as credenciais permanecem locais; não execute `git push`.
+
+Em **Supabase → Authentication → URL Configuration**, inclua o domínio de produção da Vercel nas URLs permitidas. Crie previamente os usuários em **Authentication → Users** e adicione os e-mails deles a `SUPABASE_ALLOWED_EMAILS`.
 
 ## ▶️ Executar localmente
 

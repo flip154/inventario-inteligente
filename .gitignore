@@ -1,2 +1,4 @@
 /BackEnd/.env
 /BackEnd/data/
+/.env
+/.vercel/
